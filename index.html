@@ -2,11 +2,12 @@
 <html lang="ar">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>نَشاط تَرْتيب الجُمَل</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
     <style>
         @font-face {
             font-family: 'arakom';
@@ -18,28 +19,43 @@
         @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
 
         body {
-            font-family: 'arakom', sans-serif;
-            background-color: #f0fdf4; /* Soft green background */
-            background-image: radial-gradient(#bbf7d0 1px, transparent 1px); /* Dot pattern */
+            font-family: 'arakom', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0fdf4; /* Yumuşak yeşil arka plan */
+            background-image: radial-gradient(#bbf7d0 1px, transparent 1px); /* Nokta deseni */
             background-size: 20px 20px;
             user-select: none;
-            overflow: hidden; /* Prevent body scroll, handle scroll internally */
+            overflow: hidden; /* Gövde kaydırmasını engelle */
         }
 
         .arabic-text {
             font-family: 'arakom', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
-        /* Card transition effects */
+        /* Akıcı Responsive Değerler (Ekran boyutuna göre dinamik ölçekleme) */
+        .fluid-card-text {
+            font-size: clamp(1.05rem, 2.2vw + 0.15rem, 1.7rem);
+            line-height: 1.35;
+        }
+
+        .fluid-instruction-text {
+            font-size: clamp(0.95rem, 1.4vw + 0.25rem, 1.35rem);
+        }
+
+        .fluid-btn-text {
+            font-size: clamp(0.9rem, 1.1vw + 0.2rem, 1.15rem);
+        }
+
+        /* Kart geçiş efektleri */
         .interactive-card {
-            transition: all 0.2s ease-in-out;
+            transition: all 0.2s ease-in-out, transform 0.15s ease-out;
+            touch-action: none; /* Mobil kaydırmayı engelle */
         }
         
         .interactive-card:hover {
             transform: translateY(-2px);
         }
 
-        /* Confetti animation */
+        /* Konfeti animasyonu */
         @keyframes fall {
             0% { transform: translateY(-100vh) rotate(0deg); }
             100% { transform: translateY(100vh) rotate(360deg); }
@@ -53,7 +69,7 @@
             pointer-events: none;
         }
 
-        /* Wiggle/Shake animation for wrong answers */
+        /* Hatalı yanıtlarda sallanma efekti */
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
             25% { transform: translateX(-4px); }
@@ -63,7 +79,7 @@
             animation: shake 0.4s ease-in-out;
         }
 
-        /* Custom Scrollbar for the game area */
+        /* Özel kaydırma çubuğu */
         .game-scroll::-webkit-scrollbar {
             width: 6px;
         }
@@ -72,131 +88,119 @@
             border-radius: 4px;
         }
         .game-scroll::-webkit-scrollbar-thumb {
-            background: #a7f3d0; /* Soft green scrollbar thumb */
+            background: #a7f3d0;
             border-radius: 4px;
         }
         .game-scroll::-webkit-scrollbar-thumb:hover {
-            background: #34d399; /* Medium green on hover */
+            background: #34d399;
         }
     </style>
 </head>
-<body class="h-[100dvh] w-screen flex flex-col items-center justify-center p-0 sm:p-4 text-slate-800">
+<body class="h-[100dvh] w-screen flex flex-col sm:flex-row items-stretch justify-between p-0 text-slate-800 overflow-hidden">
 
-    <!-- START SCREEN OVERLAY -->
-    <div id="start-screen" class="fixed inset-0 bg-emerald-50/95 z-[100] flex flex-col items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-white p-6 sm:p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl border-4 border-emerald-300 transform transition-all relative overflow-hidden">
-            <!-- Decorative background elements -->
-            <div class="absolute -top-12 -left-12 w-32 h-32 bg-emerald-100 rounded-full opacity-50 blur-xl"></div>
+    <!-- BAŞLANGIÇ EKRANI ARKA PLANI -->
+    <div id="start-screen" class="fixed inset-0 bg-emerald-50/95 z-[100] flex flex-col items-center justify-center p-4 sm:p-6 backdrop-blur-sm">
+        <div class="bg-white p-6 sm:p-12 rounded-[30px] sm:rounded-[45px] max-w-lg w-full text-center shadow-2xl border-[4px] sm:border-[6px] border-emerald-300 transform transition-all relative overflow-hidden">
+            <div class="absolute -top-16 -left-16 w-36 h-36 bg-emerald-100 rounded-full opacity-50 blur-2xl"></div>
 
-            <h1 class="text-3xl sm:text-4xl font-black text-emerald-600 mb-6 arabic-text leading-tight" dir="rtl">نَشاط تَرْتيب الجُمَل</h1>
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-black text-emerald-600 mb-6 sm:mb-8 arabic-text leading-tight" dir="rtl">نَشاط تَرْتيب الجُمَل</h1>
             
-            <button id="start-btn" class="w-full bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg transform transition active:scale-95 text-4xl flex items-center justify-center gap-3">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path></svg>
+            <button id="start-btn" class="w-full bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-bold py-3.5 sm:py-5 px-6 sm:px-9 rounded-2xl shadow-xl transform transition active:scale-95 text-2xl sm:text-3xl md:text-4xl flex items-center justify-center gap-3">
+                <svg class="w-6 h-6 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path></svg>
                 اِبْدَأْ
             </button>
         </div>
     </div>
 
-    <!-- Container uses 100% height on mobile, 95vh on larger screens -->
-    <div class="max-w-3xl w-full h-[100dvh] sm:h-[95vh] bg-white sm:rounded-3xl shadow-2xl overflow-hidden sm:border-4 sm:border-emerald-300 flex flex-col justify-between">
-        
-        <!-- Header: Tam Ekran Kontrolü, Talimatlar ve Puan -->
-        <div class="bg-emerald-500 text-white p-2 sm:p-4 flex flex-wrap sm:flex-nowrap justify-between items-center gap-2 sm:gap-4 relative overflow-hidden shrink-0" dir="ltr">
-            
-            <!-- Sol Üst: Tam Ekran Butonu (Home Butonu Kaldırıldı) -->
-            <div class="relative z-10 flex items-center gap-1.5 sm:gap-2 shrink-0 order-1">
-                <button id="fullscreen-btn" class="bg-white/20 hover:bg-white/30 active:scale-95 text-white font-bold p-1.5 sm:p-2 rounded-xl backdrop-blur-sm border border-white/10 transition flex items-center justify-center shadow-sm" title="Tam Ekran Yap / Küçült">
-                    <!-- Expand Icon -->
-                    <svg id="fullscreen-icon-enter" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 3h6v6M14 10l7-7M9 21H3v-6M10 14l-7 7"></path>
-                    </svg>
-                    <!-- Compress Icon -->
-                    <svg id="fullscreen-icon-exit" class="w-5 h-5 sm:w-6 sm:h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 14h6v6M10 14l-7 7M20 10h-6V4M14 10l7-7"></path>
-                    </svg>
-                </button>
-            </div>
-            
-            <!-- Sağ Üst: Puan Göstergesi -->
-            <div class="relative z-10 flex items-center gap-2 arabic-text shrink-0 order-2 sm:order-3" dir="rtl">
-                 <span class="font-semibold text-l sm:text-xl bg-white/20 px-2.5 py-1.5 rounded-lg backdrop-blur-sm whitespace-nowrap border border-white/10">
-                    الدَّرَجَة: <span id="score-display" class="font-bold text-yellow-300">٠</span> / ١٠٠
-                 </span>
-            </div>
-
-            <!-- Orta Bölüm: Arapça Yönerge (5 Cümleye Uyarlanmış) -->
-            <div class="relative z-10 text-center px-1 arabic-text w-full sm:flex-1 sm:w-auto order-3 sm:order-2 mt-1 sm:mt-0" dir="rtl">
-                <p class="text-[18px] sm:text-[22px] lg:text-[26px] font-bold leading-relaxed bg-emerald-600/30 px-3 py-1 sm:py-1.5 rounded-xl border border-emerald-300/30 inline-block">
-                    رَتِّب الجُمَل بِالتَّسَلْسُل الصَّحيح مِن الأولى إِلى الخامِسَة.
-                </p>
-            </div>
-
-            <!-- Decorative background elements -->
-            <div class="absolute -right-10 -top-10 w-20 h-20 bg-white opacity-10 rounded-full blur-xl pointer-events-none"></div>
-            <div class="absolute left-10 -bottom-10 w-16 h-16 bg-emerald-300 opacity-20 rounded-full blur-lg pointer-events-none"></div>
+    <!-- SOL TARAF: Cümle Kartları Alanı (Yatay yerleşimde geniş sol sütun) -->
+    <div class="game-scroll flex-1 bg-slate-50/50 overflow-y-auto w-full h-[58dvh] sm:h-full relative p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center border-b sm:border-b-0 sm:border-r border-slate-200 order-1">
+        <div id="sentence-list" class="flex flex-col gap-2.5 sm:gap-3.5 w-full max-w-xl my-auto" dir="rtl">
+            <!-- 5 Cümle kartı buraya dinamik eklenecek -->
         </div>
-
-        <!-- Progress Bar -->
-        <div class="w-full bg-emerald-100 h-1.5 shrink-0">
-            <div id="progress-bar" class="bg-gradient-to-r from-emerald-400 to-emerald-500 h-1.5 transition-all duration-500" style="width: 0%;"></div>
-        </div>
-
-        <!-- Main Game Area - Centered layout for 5 sentences -->
-        <div class="game-scroll bg-slate-50/50 flex-1 overflow-y-auto w-full relative p-4 sm:p-6 flex justify-center items-start">
-            <div id="sentence-list" class="flex flex-col gap-3 sm:gap-4 w-full max-w-xl" dir="rtl">
-                <!-- 5 Cümle buraya dinamik eklenecek -->
-            </div>
-        </div>
-
-        <!-- Status and Control Bar -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 border-t border-slate-200 bg-white shrink-0 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-            <!-- Status Message -->
-            <div id="status-message" class="w-full sm:w-auto p-2 text-center text-[13px] sm:text-sm rounded-lg font-semibold transition-all duration-300 border border-transparent min-h-[38px] flex items-center justify-center arabic-text flex-1 bg-slate-100 text-slate-600">
-            </div>
-
-            <!-- Controls -->
-            <div class="flex gap-2 w-full sm:w-auto shrink-0 justify-end">
-                <button id="clear-btn" class="flex-1 sm:flex-none bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-600 font-bold py-2.5 sm:py-2 px-4 rounded-lg shadow-sm transition active:scale-95 text-[13px] sm:text-sm flex items-center justify-center gap-1.5 arabic-text">
-                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                    أَعِدْ خَلْط
-                </button>
-
-                <button id="check-btn" class="flex-1 sm:flex-none bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-bold py-2.5 sm:py-2 px-6 rounded-lg shadow-md transition active:scale-95 text-[13px] sm:text-sm flex items-center justify-center gap-1.5 arabic-text">
-                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    اِخْتَبِرْ
-                </button>
-            </div>
-        </div>
-
     </div>
 
-    <!-- Celebration / End Screen -->
+    <!-- SAĞ TARAF: Bilgi, Yönerge ve Kontroller Paneli -->
+    <div class="w-full sm:w-[40%] md:w-[35%] lg:w-[32%] h-[42dvh] sm:h-full bg-gradient-to-b from-emerald-600 to-teal-700 text-white p-4 sm:p-6 md:p-8 flex flex-col justify-between shrink-0 shadow-2xl relative overflow-hidden order-2">
+        <!-- Dekoratif arka plan ışımaları -->
+        <div class="absolute -right-16 -top-16 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute -left-10 -bottom-10 w-24 h-24 bg-emerald-400/20 rounded-full blur-xl pointer-events-none"></div>
+
+        <!-- Üst Kısım: Başlık ve Tam Ekran -->
+        <div class="flex items-center justify-between gap-3 shrink-0 z-10">
+            <h1 class="text-xl sm:text-2xl md:text-3xl font-black text-white arabic-text leading-tight drop-shadow-md" dir="rtl">نَشاط تَرْتيب الجُمَل</h1>
+            <button id="fullscreen-btn" class="bg-white/10 hover:bg-white/20 active:scale-95 text-white p-2 rounded-xl border border-white/10 transition flex items-center justify-center shadow-sm shrink-0" title="Tam Ekran Yap / Küçült">
+                <svg id="fullscreen-icon-enter" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 3h6v6M14 10l7-7M9 21H3v-6M10 14l-7 7"></path>
+                </svg>
+                <svg id="fullscreen-icon-exit" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 14h6v6M10 14l-7 7M20 10h-6V4M14 10l7-7"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Orta Kısım: Yönerge Kutusu, Puan ve İlerleme Çubuğu -->
+        <div class="flex flex-col gap-3.5 sm:gap-5 my-auto shrink-0 py-3 sm:py-6 z-10">
+            <!-- Yönerge Kutusu -->
+            <div class="bg-white/10 border border-white/10 rounded-2xl p-3 sm:p-4 shadow-inner" dir="rtl">
+                <span class="fluid-instruction-text font-bold text-white leading-relaxed block select-none">
+                    رَتِّب الجُمَل بِالتَّسَلْسُل الصَّحيح مِن الأولى إِِلى الخامِسَة.
+                </span>
+            </div>
+
+            <!-- Puan Kartı ve İlerleme -->
+            <div class="bg-white/10 border border-white/10 rounded-2xl p-4 flex flex-col gap-3">
+                <div class="flex items-center justify-between" dir="rtl">
+                    <span class="text-xs sm:text-sm font-semibold text-emerald-100">الدَّرَجَة الحاليَّة:</span>
+                    <span class="text-xl sm:text-2xl font-black text-yellow-300"><span id="score-display">٠</span> / ١٠٠</span>
+                </div>
+                
+                <!-- İlerleme Çubuğu -->
+                <div class="w-full bg-white/20 h-2.5 rounded-full overflow-hidden border border-white/10">
+                    <div id="progress-bar" class="bg-gradient-to-r from-yellow-300 to-amber-400 h-full transition-all duration-500 rounded-full" style="width: 0%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alt Kısım: Butonlar -->
+        <div class="flex gap-3 w-full shrink-0 z-10" dir="ltr">
+            <button id="clear-btn" class="flex-1 bg-white/10 hover:bg-white/20 active:bg-white/30 text-white border border-white/20 font-extrabold py-3 sm:py-3.5 px-3 rounded-xl shadow-sm transition active:scale-95 fluid-btn-text flex items-center justify-center gap-1.5 arabic-text">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                أَعِد الخَلْط
+            </button>
+
+            <button id="check-btn" class="flex-1 bg-yellow-400 hover:bg-yellow-500 active:bg-yellow-600 text-slate-900 font-extrabold py-3 sm:py-3.5 px-3 rounded-xl shadow-md transition active:scale-95 fluid-btn-text flex items-center justify-center gap-1.5 arabic-text">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                اِخْتَبِرْ
+            </button>
+        </div>
+    </div>
+
+    <!-- Kutlama / Bitiş Ekranı -->
     <div id="end-screen" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 backdrop-blur-sm arabic-text" dir="rtl">
-        <div class="bg-white p-6 sm:p-10 rounded-3xl max-w-md w-full text-center shadow-2xl border-4 border-emerald-400 transform transition-all scale-100 relative overflow-hidden">
-            <!-- Background glow -->
+        <div class="bg-white p-6 sm:p-10 rounded-3xl max-w-sm sm:max-w-md w-full text-center shadow-2xl border-4 border-emerald-400 transform transition-all scale-100 relative overflow-hidden">
             <div class="absolute -top-12 -left-12 w-32 h-32 bg-emerald-100 rounded-full opacity-50 blur-xl"></div>
             
-            <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-emerald-200">
-                <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+            <div class="w-16 h-16 sm:w-20 sm:h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-emerald-200">
+                <svg class="w-10 h-10 sm:w-12 sm:h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
             </div>
 
-            <h2 class="text-3xl sm:text-4xl font-black text-emerald-600 mb-2">أَحْسَنْتَ جِدًّا!</h2>
-            <p class="text-base sm:text-lg text-slate-500 mb-4 sm:mb-6">لَقَدْ رَتَّبْتَ جُمَل اليَوْم بِنَجاح.</p>
+            <h2 class="text-2xl sm:text-3xl font-black text-emerald-600 mb-1">أَحْسَنْتَ!</h2>
+            <p class="text-sm sm:text-base text-slate-500 mb-4">لَقَدْ رَتَّبْتَ الجُمَل بِنَجاح.</p>
             
-            <div class="bg-slate-50 rounded-2xl p-5 mb-6 border-2 border-slate-100">
-                <p class="text-xs sm:text-sm text-slate-400 mb-1 font-semibold">الدَّرَجَة الكامِلَة</p>
-                <p class="text-5xl sm:text-6xl font-extrabold text-emerald-500" id="final-score">١٠٠ / ١٠٠</p>
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 mb-5 sm:mb-6 border-2 border-slate-100">
+                <p class="text-xs text-slate-400 mb-1 font-semibold">الدَّرَجَة الكامِلَة</p>
+                <p class="text-4xl sm:text-5xl font-extrabold text-emerald-500" id="final-score">١٠٠ / ١٠٠</p>
             </div>
 
-            <button id="restart-btn" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3.5 sm:py-4 px-6 rounded-xl shadow-lg transform transition active:scale-95 text-base sm:text-lg flex items-center justify-center gap-2">
-                <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            <button id="restart-btn" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 sm:py-3.5 px-5 rounded-xl shadow-lg transform transition active:scale-95 text-sm sm:text-base flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                 اِلْعَبْ مَرَّةً أُخْرى
             </button>
         </div>
     </div>
 
     <script>
-        // Modified to exactly 5 representative steps without images
+        // Temsili adımlar
         const routineSteps = [
             {
                 id: 1, arabicNum: "١", stepName: "الأُولى",
@@ -228,6 +232,13 @@
         let wrongSynth = null;
         let audioSupported = false;
 
+        // Masaüstü drag-drop değişkenleri
+        let draggedIndex = null;
+
+        // Mobil dokunmatik sürükleme değişkenleri
+        let touchStartIndex = null;
+        let currentOverIndex = null;
+
         try {
             if (typeof Tone !== 'undefined') {
                 clickSynth = new Tone.Synth({
@@ -249,7 +260,7 @@
                 audioSupported = true;
             }
         } catch (e) {
-            console.warn("Tone.js setup failed:", e);
+            console.warn("Tone.js kurulumu başarısız oldu:", e);
         }
 
         const introAudio = new Audio('e1.mp3');
@@ -260,7 +271,7 @@
             introAudio.play().then(() => {
                 introAudioPlayed = true;
             }).catch(err => {
-                console.warn("Audio playback context delayed until interaction.", err);
+                console.warn("Ses çalma bağlamı etkileşime kadar ertelendi.", err);
             });
         }
 
@@ -278,7 +289,6 @@
         }
 
         const sentenceListContainer = document.getElementById('sentence-list');
-        const statusMessage = document.getElementById('status-message');
         const scoreDisplay = document.getElementById('score-display');
         const progressBar = document.getElementById('progress-bar');
         const checkBtn = document.getElementById('check-btn');
@@ -294,7 +304,7 @@
         const startScreen = document.getElementById('start-screen');
         const startBtn = document.getElementById('start-btn');
 
-        // Start game overlay trigger
+        // Başlangıç ekranı tetikleyicisi
         startBtn.addEventListener('click', async () => {
             if (audioSupported) {
                 try {
@@ -339,29 +349,43 @@
                 
                 const card = document.createElement('div');
                 card.id = `slot-card-${index}`;
-                card.className = "interactive-card bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-3 sm:p-4 flex items-center justify-between gap-3 shadow-sm w-full transition-all duration-300 min-h-[72px]";
+                // Kart boyutlandırmaları dikey ve yatay ekranlara esnek uyum sağlar
+                card.className = "interactive-card bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-2.5 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-4 shadow-sm w-full transition-all duration-300 min-h-[60px] sm:min-h-[85px] md:min-h-[95px] cursor-grab active:cursor-grabbing";
                 
+                // Masaüstü Drag & Drop öznitelikleri
+                card.setAttribute('draggable', 'true');
+                card.setAttribute('ondragstart', `handleDragStart(event, ${index})`);
+                card.setAttribute('ondragover', `handleDragOver(event, ${index})`);
+                card.setAttribute('ondragleave', `handleDragLeave(event, ${index})`);
+                card.setAttribute('ondrop', `handleDrop(event, ${index})`);
+                card.setAttribute('ondragend', `handleDragEnd(event)`);
+
+                // Mobil Dokunmatik Öznitelikleri
+                card.setAttribute('ontouchstart', `handleTouchStart(event, ${index})`);
+                card.setAttribute('ontouchmove', `handleTouchMove(event, ${index})`);
+                card.setAttribute('ontouchend', `handleTouchEnd(event, ${index})`);
+
                 card.innerHTML = `
-                    <div class="flex items-center gap-3.5 flex-1 min-w-0" dir="rtl">
-                        <!-- Step Indicator Badge -->
-                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-emerald-100 border border-emerald-200 flex items-center justify-center font-extrabold text-emerald-600 text-sm sm:text-base arabic-text shrink-0">
+                    <div class="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0 pointer-events-none" dir="rtl">
+                        <!-- Adım Belirteç Rozeti -->
+                        <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-full bg-emerald-100 border border-emerald-200 flex items-center justify-center font-extrabold text-emerald-600 text-xs sm:text-base arabic-text shrink-0">
                             ${step.arabicNum}
                         </div>
-                        <!-- Pure text display -->
+                        <!-- Metin Alanı (Fluid metin yapısı) -->
                         <div class="flex-1 text-right min-w-0">
-                            <span class="arabic-text text-xl sm:text-2xl md:text-3xl text-slate-800 font-extrabold leading-snug whitespace-normal block" dir="rtl">${currentSentence}</span>
+                            <span class="arabic-text fluid-card-text text-slate-800 font-extrabold leading-snug whitespace-normal block" dir="rtl">${currentSentence}</span>
                         </div>
                     </div>
 
-                    <!-- Up / Down Movement Controllers -->
-                    <div class="flex flex-col gap-1 shrink-0 justify-center items-center bg-slate-50 border border-slate-100 rounded-md p-1">
-                        <button onclick="event.stopPropagation(); playClickSound(); moveSentence(${index}, 'up');" class="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded bg-white hover:bg-emerald-50 text-slate-500 hover:text-emerald-600 transition flex items-center justify-center border border-slate-100 shadow-sm ${index === 0 ? 'opacity-20 cursor-not-allowed pointer-events-none' : 'hover:scale-105 active:scale-95'}" title="Up">
-                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <!-- Yardımcı Yukarı / Aşağı Butonları -->
+                    <div class="flex flex-col gap-1 shrink-0 justify-center items-center bg-slate-50 border border-slate-100 rounded-lg p-1">
+                        <button onclick="event.stopPropagation(); playClickSound(); moveSentence(${index}, 'up');" class="w-7 h-7 sm:w-8 sm:h-8 rounded bg-white hover:bg-emerald-50 text-slate-500 hover:text-emerald-600 transition flex items-center justify-center border border-slate-100 shadow-sm ${index === 0 ? 'opacity-20 cursor-not-allowed pointer-events-none' : 'hover:scale-105 active:scale-95'}" title="Yukarı">
+                            <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="M5 15l7-7 7 7"></path>
                             </svg>
                         </button>
-                        <button onclick="event.stopPropagation(); playClickSound(); moveSentence(${index}, 'down');" class="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded bg-white hover:bg-emerald-50 text-slate-500 hover:text-emerald-600 transition flex items-center justify-center border border-slate-100 shadow-sm ${index === 4 ? 'opacity-20 cursor-not-allowed pointer-events-none' : 'hover:scale-105 active:scale-95'}" title="Down">
-                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <button onclick="event.stopPropagation(); playClickSound(); moveSentence(${index}, 'down');" class="w-7 h-7 sm:w-8 sm:h-8 rounded bg-white hover:bg-emerald-50 text-slate-500 hover:text-emerald-600 transition flex items-center justify-center border border-slate-100 shadow-sm ${index === 4 ? 'opacity-20 cursor-not-allowed pointer-events-none' : 'hover:scale-105 active:scale-95'}" title="Aşağı">
+                            <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="M19 9l-7 7-7-7"></path>
                             </svg>
                         </button>
@@ -372,21 +396,107 @@
             });
         }
 
-        function moveSentence(index, direction) {
-            const targetIndex = index + (direction === 'up' ? -1 : 1);
-            if (targetIndex < 0 || targetIndex >= 5) return;
+        // Masaüstü Drag & Drop Mantığı
+        function handleDragStart(e, index) {
+            draggedIndex = index;
+            e.dataTransfer.effectAllowed = 'move';
+            e.currentTarget.classList.add('opacity-40', 'scale-95');
+        }
 
+        function handleDragOver(e, index) {
+            e.preventDefault();
+            if (draggedIndex === index) return;
+            const card = document.getElementById(`slot-card-${index}`);
+            if (card) {
+                card.classList.add('border-emerald-400', 'bg-emerald-50/50');
+            }
+        }
+
+        function handleDragLeave(e, index) {
+            const card = document.getElementById(`slot-card-${index}`);
+            if (card) {
+                card.classList.remove('border-emerald-400', 'bg-emerald-50/50');
+            }
+        }
+
+        function handleDrop(e, targetIndex) {
+            e.preventDefault();
+            if (draggedIndex === null || draggedIndex === targetIndex) return;
+
+            swapSentences(draggedIndex, targetIndex);
+            playClickSound();
+        }
+
+        function handleDragEnd(e) {
+            draggedIndex = null;
+            renderGameBoard();
+        }
+
+        // Mobil Dokunmatik Sürükle-Bırak Mantığı (iOS ve Android uyumlu)
+        function handleTouchStart(e, index) {
+            touchStartIndex = index;
+            const card = document.getElementById(`slot-card-${index}`);
+            if (card) {
+                card.classList.add('scale-[1.03]', 'shadow-md', 'bg-emerald-50/80', 'z-50');
+            }
+        }
+
+        function handleTouchMove(e, index) {
+            if (touchStartIndex === null) return;
+            e.preventDefault(); 
+
+            const touch = e.touches[0];
+            const element = document.elementFromPoint(touch.clientX, touch.clientY);
+            if (!element) return;
+
+            const targetCard = element.closest('.interactive-card');
+            if (targetCard && targetCard.id.startsWith('slot-card-')) {
+                const overIndex = parseInt(targetCard.id.replace('slot-card-', ''));
+                if (overIndex !== touchStartIndex && overIndex !== currentOverIndex) {
+                    currentOverIndex = overIndex;
+                    swapSentences(touchStartIndex, overIndex);
+                    touchStartIndex = overIndex;
+                }
+            }
+        }
+
+        function handleTouchEnd(e, index) {
+            if (touchStartIndex === null) return;
+            const card = document.getElementById(`slot-card-${touchStartIndex}`);
+            if (card) {
+                card.classList.remove('scale-[1.03]', 'shadow-md', 'bg-emerald-50/80', 'z-50');
+            }
+            touchStartIndex = null;
+            currentOverIndex = null;
+            playClickSound();
+            renderGameBoard();
+        }
+
+        // Sıralama Değiştirme ve Durumları Sıfırlama
+        function swapSentences(idx1, idx2) {
             if (hasChecked) {
                 hasChecked = false;
                 resetHighlights();
             }
 
-            const temp = placedSentences[index];
-            placedSentences[index] = placedSentences[targetIndex];
-            placedSentences[targetIndex] = temp;
+            const temp = placedSentences[idx1];
+            placedSentences[idx1] = placedSentences[idx2];
+            placedSentences[idx2] = temp;
 
             updateProgress();
             renderGameBoard();
+
+            const activeCard = document.getElementById(`slot-card-${idx2}`);
+            if (activeCard && touchStartIndex !== null) {
+                activeCard.classList.add('scale-[1.03]', 'shadow-md', 'bg-emerald-50/80', 'z-50');
+            }
+        }
+
+        function moveSentence(index, direction) {
+            const targetIndex = index + (direction === 'up' ? -1 : 1);
+            if (targetIndex < 0 || targetIndex >= 5) return;
+
+            swapSentences(index, targetIndex);
 
             const card1 = document.getElementById(`slot-card-${index}`);
             const card2 = document.getElementById(`slot-card-${targetIndex}`);
@@ -422,8 +532,30 @@
         }
 
         function showStatus(text, textClass, bgClass) {
-            statusMessage.textContent = text;
-            statusMessage.className = `w-full sm:w-auto p-2 text-center text-[13px] sm:text-sm rounded-lg font-semibold transition-all duration-300 border min-h-[38px] flex items-center justify-center arabic-text flex-1 ${textClass} ${bgClass}`;
+            if (!text) return;
+            
+            const existingToast = document.getElementById('game-toast');
+            if (existingToast) {
+                existingToast.remove();
+            }
+
+            const toast = document.createElement('div');
+            toast.id = 'game-toast';
+            toast.className = `fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-[150] px-5 py-3 rounded-2xl shadow-xl font-extrabold border text-sm sm:text-base transition-all duration-300 scale-95 opacity-0 flex items-center gap-2 arabic-text whitespace-nowrap backdrop-blur-md ${textClass} ${bgClass}`;
+            toast.textContent = text;
+            
+            document.body.appendChild(toast);
+            
+            requestAnimationFrame(() => {
+                toast.classList.remove('scale-95', 'opacity-0');
+                toast.classList.add('scale-100', 'opacity-100');
+            });
+
+            setTimeout(() => {
+                toast.classList.remove('scale-100', 'opacity-100');
+                toast.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
         }
 
         clearBtn.addEventListener('click', () => {
@@ -454,7 +586,7 @@
             });
 
             updateProgress();
-            const finalScore = correctCount * 20; // 5 sentences * 20 = 100 max
+            const finalScore = correctCount * 20; 
             scoreDisplay.textContent = convertToArabicNumeral(finalScore);
 
             if (correctCount === 5) {
@@ -504,7 +636,7 @@
             initGame();
         });
 
-        // Fullscreen Controls
+        // Tam Ekran Kontrolleri
         function enterFullscreen() {
             const docEl = document.documentElement;
             if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => {});
